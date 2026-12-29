@@ -33,6 +33,7 @@ export default function LodgePage() {
   const { add: remember } = useRecentLodges();
   const [breakup, setBreakup] = useState(false);
   const [photo, setPhoto] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
   const [roomId, setRoomId] = useState<number | null>(null);
   const [sheet, setSheet] = useState<'dates' | 'guests' | 'report' | null>(null);
   const [allReviews, setAllReviews] = useState(false);
@@ -68,7 +69,7 @@ export default function LodgePage() {
 
   return (
     <View style={{ flex: 1, backgroundColor: color.paper }}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 32 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 32 }} scrollEventThrottle={64} onScroll={(e) => setScrolled(e.nativeEvent.contentOffset.y > 230)}>
         <View style={{ width, alignSelf: 'center' }}>
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={(e) => setPhoto(Math.round(e.nativeEvent.contentOffset.x / width))}>
             {pictures.map((p, i) => <View key={p?.id ?? i} style={{ width }}><LodgePicture url={p?.url} seed={l.id} height={280} /></View>)}
@@ -175,8 +176,9 @@ export default function LodgePage() {
         </View>
       </ScrollView>
 
-      <Row style={{ position: 'absolute', top: inset.top + 8, left: 12, right: 12, justifyContent: 'space-between' }}>
+      <Row style={{ position: 'absolute', top: 0, left: 0, right: 0, paddingTop: inset.top + 8, paddingBottom: 8, paddingHorizontal: 12, justifyContent: 'space-between', backgroundColor: scrolled ? color.white : 'transparent', borderBottomWidth: scrolled ? 1 : 0, borderBottomColor: color.line }}>
         <IconButton name="arrow-left" label="Back" bg="rgba(255,255,255,0.94)" onPress={() => router.back()} />
+        {scrolled ? <T v="heading" lines={1} style={{ flex: 1 }}>{l.name}</T> : null}
         <Row><IconButton name="share-variant-outline" label="Share this lodge" tint={color.indigo} bg="rgba(255,255,255,0.94)" onPress={() => { void Share.share({ message: `${l.name}, ${l.area}. Rated ${l.rating.toFixed(1)} on Kailash Stays.${l.directionsUrl ? ` ${l.directionsUrl}` : ''}` }).catch(() => undefined); }} /><Heart lodgeId={l.id} /></Row>
       </Row>
 

@@ -39,9 +39,9 @@ EXPO_PUBLIC_API_URL=http://192.168.1.5:8000/api/v1/
 With an Expo account, in the cloud:
 
 ```
-npx eas-cli build --platform android --profile guest
-npx eas-cli build --platform android --profile partner
-npx eas-cli build --platform android --profile admin
+npx eas-cli build --platform android --profile guest-apk
+npx eas-cli build --platform android --profile partner-apk
+npx eas-cli build --platform android --profile admin-apk
 ```
 
 Without an Expo account, on a computer with the Android SDK (Windows uses `gradlew.bat`):

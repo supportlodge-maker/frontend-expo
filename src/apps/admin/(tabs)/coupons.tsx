@@ -28,9 +28,10 @@ function List() {
   const [text, setText] = useState('');
   const pct = Number(value);
   const flat = parseRupees(value);
+  const standard = `${type === 'PERCENT' ? `${pct}% off${parseRupees(max) ? ` up to ${money(parseRupees(max))}` : ''}` : `${money(flat)} off`}${parseRupees(min) ? ` on bookings from ${money(parseRupees(min))}` : ''}`;
   const add = useAction(() => api.admin.createCoupon({
     code, type, value: type === 'PERCENT' ? pct : flat, maxDiscountPaise: type === 'PERCENT' ? (parseRupees(max) ?? 0) : (flat ?? 0), minBookingPaise: parseRupees(min) ?? 0,
-    validTill: till, usageLimit: Number(uses) || 0, perUserLimit: Number(each) || 0, description: text.trim(),
+    validTill: till, usageLimit: Number(uses) || 0, perUserLimit: Number(each) || 0, description: text.trim() || standard,
   }), { inline: true, refresh: ['coupons'], done: `${code} is on`, onDone: () => { setOpen(false); setCode(''); setValue(''); setMax(''); setMin(''); setUses(''); setText(''); } });
   const toggle = useAction((c: { code: string; on: boolean }) => api.admin.setCouponActive(c.code, c.on), { refresh: ['coupons'], done: (_, c) => `${c.code} is ${c.on ? 'on' : 'off'}` });
   const bad = !/^[A-Z0-9]{4,12}$/.test(code) || (type === 'PERCENT' ? !(pct > 0 && pct <= 100) : !flat) || (!!max && parseRupees(max) === null) || (!!min && parseRupees(min) === null);
@@ -67,7 +68,7 @@ function List() {
         </Row>
         <Row top><Field grow label="For bookings from" prefix="₹" value={min} onChange={setMin} keyboardType="decimal-pad" hint="Optional" /><DateField grow label="Last day" value={till} min={today()} onChange={setTill} /></Row>
         <Row top><Field grow label="Total uses" value={uses} onChange={(v) => setUses(digits(v, 7))} keyboardType="number-pad" hint="Empty for no limit" /><Field grow label="Uses per guest" value={each} onChange={(v) => setEach(digits(v, 3))} keyboardType="number-pad" hint="0 for no limit" /></Row>
-        <Field label="Text for guests" placeholder="10% off your weekend stay" value={text} onChange={setText} maxLength={200} />
+        <Field label="Text for guests" placeholder="10% off your weekend stay" value={text} onChange={setText} maxLength={200} hint={text.trim() || bad ? undefined : `Empty shows: ${standard}`} />
         {add.error ? <Notice tone="bad">{add.error}</Notice> : null}
         <Button title="Create coupon" busy={add.busy} disabled={bad} onPress={() => add.run()} />
       </Sheet>

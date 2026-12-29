@@ -1,14 +1,11 @@
 {
   "cli": { "appVersionSource": "local" },
   "build": {
-    "guest-apk": { "env": { "APP_VARIANT": "guest" }, "distribution": "internal", "android": { "buildType": "apk" } },
-    "partner-apk": { "env": { "APP_VARIANT": "partner" }, "distribution": "internal", "android": { "buildType": "apk" } },
-    "admin-apk": { "env": { "APP_VARIANT": "admin" }, "distribution": "internal", "android": { "buildType": "apk" } },
-    "guest-dev": { "extends": "guest-apk", "developmentClient": true },
-    "partner-dev": { "extends": "partner-apk", "developmentClient": true },
-    "admin-dev": { "extends": "admin-apk", "developmentClient": true },
-    "guest-store": { "env": { "APP_VARIANT": "guest" }, "android": { "buildType": "app-bundle" } },
-    "partner-store": { "env": { "APP_VARIANT": "partner" }, "android": { "buildType": "app-bundle" } },
-    "admin-store": { "env": { "APP_VARIANT": "admin" }, "android": { "buildType": "app-bundle" } }
+    "guest-apk": {"env": {"APP_VARIANT": "guest"}, "distribution": "internal", "android": {"buildType": "apk"}},
+    "partner-apk": {"env": {"APP_VARIANT": "partner"}, "distribution": "internal", "android": {"buildType": "apk"}},
+    "admin-apk": {"env": {"APP_VARIANT": "admin"}, "distribution": "internal", "android": {"buildType": "apk"}},
+    "guest-store": {"env": {"APP_VARIANT": "guest"}, "android": {"buildType": "app-bundle"}},
+    "partner-store": {"env": {"APP_VARIANT": "partner"}, "android": {"buildType": "app-bundle"}},
+    "admin-store": {"env": {"APP_VARIANT": "admin"}, "android": {"buildType": "app-bundle"}}
   }
 }
