@@ -27,7 +27,7 @@ export function BookingActions({ b }: { b: Booking }) {
   const [sheet, setSheet] = useState<'reject' | 'checkin' | 'noshow' | 'checkout' | null>(null);
   const close = () => setSheet(null);
   const accept = useAction(() => api.owner.accept(b.id), { done: 'Booking accepted', refresh: REFRESH });
-  const reject = useAction((reason: string) => api.owner.reject(b.id, reason), { done: 'Rejected. The guest gets a full refund.', refresh: REFRESH, inline: true, onDone: close });
+  const reject = useAction((reason: string) => api.owner.reject(b.id, reason), { done: b.amountPaidOnlinePaise ? 'Rejected. The guest gets a full refund.' : 'Rejected. The guest is told.', refresh: REFRESH, inline: true, onDone: close });
   const noShow = useAction(() => api.owner.noShow(b.id), { done: 'Marked as no-show', refresh: REFRESH, inline: true, onDone: close });
   const checkOut = useAction(() => api.owner.checkOut(b.id), { done: 'Guest checked out', refresh: REFRESH, inline: true, onDone: close });
   if (!can('CHECK_IN')) return null;
@@ -39,7 +39,7 @@ export function BookingActions({ b }: { b: Booking }) {
       ) : null}
       {arrived ? <Row><Button grow small kind="secondary" title="No-show" onPress={() => setSheet('noshow')} /><Button grow small icon="login-variant" title="Check in" onPress={() => setSheet('checkin')} /></Row> : null}
       {b.status === 'CHECKED_IN' ? <Button small kind="dark" icon="logout-variant" title="Check out" onPress={() => setSheet('checkout')} /> : null}
-      <ReasonSheet open={sheet === 'reject'} title="Reject this booking?" text="The guest gets a full refund and sees your reason." confirm="Reject booking" busy={reject.busy} error={reject.error} onClose={close} onConfirm={reject.run} />
+      <ReasonSheet open={sheet === 'reject'} title="Reject this booking?" text={b.amountPaidOnlinePaise ? 'The guest gets a full refund and sees your reason.' : 'The guest has not paid yet, and sees your reason.'} confirm="Reject booking" busy={reject.busy} error={reject.error} onClose={close} onConfirm={reject.run} />
       <ConfirmSheet open={sheet === 'noshow'} danger title="Guest did not arrive?" text={`${b.guestName} will be marked as a no-show and the room becomes free. There is no refund for a no-show.`} confirm="Mark no-show" busy={noShow.busy} error={noShow.error} onClose={close} onConfirm={() => noShow.run()} />
       <ConfirmSheet open={sheet === 'checkout'} title="Check out?" text={`${b.guestName}, ${b.roomTypeName}. The stay is completed and counts towards your next payout.`} confirm="Check out" busy={checkOut.busy} error={checkOut.error} onClose={close} onConfirm={() => checkOut.run()} />
       {sheet === 'checkin' ? <CheckInSheet b={b} onClose={close} /> : null}
