@@ -16,6 +16,7 @@ import { PriceTable } from '@/features/guest/PriceTable';
 import { useRecentLodges } from '@/features/guest/recent';
 import { useStay } from '@/features/guest/stay';
 import { LodgePicture } from '@/ui/brand';
+import { RoomPhotos } from '@/ui/RoomPhotos';
 import { StaySheet } from '@/ui/dates';
 import { Button, Card, Col, Divider, Empty, Footer, Icon, IconButton, InfoRow, Loaded, Loading, Pill, Row, Section, Sheet, Stars, T } from '@/ui/kit';
 import { MapView } from '@/ui/map/MapView';
@@ -101,8 +102,9 @@ export default function LodgePage() {
                 const night = r.quote.nights ? Math.round(r.quote.taxablePaise / r.quote.nights / r.quote.rooms) : r.basePricePaise;
                 const plain = r.quote.nights ? Math.round(r.quote.subtotalPaise / r.quote.nights / r.quote.rooms) : r.basePricePaise;
                 return (
-                  <Pressable key={r.id} accessibilityRole="radio" accessibilityState={{ checked: on, disabled: soldOut }} disabled={soldOut} onPress={() => setRoomId(r.id)}>
-                    <Card style={{ borderWidth: 2, borderColor: on ? color.indigo : 'transparent', opacity: soldOut ? 0.6 : 1, gap: 8 }}>
+                  <Card key={r.id} style={{ borderWidth: 2, borderColor: on ? color.indigo : 'transparent', opacity: soldOut ? 0.6 : 1, gap: 12 }}>
+                    {r.photos?.length ? <RoomPhotos name={r.name} seed={r.id} photos={r.photos} /> : null}
+                    <Pressable accessibilityRole="radio" accessibilityState={{ checked: on, disabled: soldOut }} disabled={soldOut} onPress={() => setRoomId(r.id)} style={{ gap: 8 }}>
                       <Row top>
                         <Col grow><T v="strong" style={{ fontSize: 16 }}>{r.name}</T><T v="small" c={color.slate}>{roomFacts(r)}</T></Col>
                         <Icon name={on ? 'radiobox-marked' : 'radiobox-blank'} size={24} tint={on ? color.indigo : '#A3A9BB'} />
@@ -115,8 +117,8 @@ export default function LodgePage() {
                         {soldOut ? <Pill tone="bad" label={!r.roomsLeft ? 'Sold out' : r.roomsLeft < stay.rooms ? `Only ${r.roomsLeft} left` : 'Too small'} /> : r.roomsLeft <= 3 ? <Pill tone="warn" label={`${r.roomsLeft} left`} /> : null}
                       </Row>
                       {stay.guests > r.maxGuests * stay.rooms ? <T v="small" c={color.red}>Fits {plural(r.maxGuests * stay.rooms, 'guest')} in {plural(stay.rooms, 'room')}. Add a room.</T> : null}
-                    </Card>
-                  </Pressable>
+                    </Pressable>
+                  </Card>
                 );
               })}
             </Loaded>

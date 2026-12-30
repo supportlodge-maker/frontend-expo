@@ -8,6 +8,7 @@ export interface Me {
   email?: string | null;
   emailVerified?: boolean;
   gender?: string;
+  photoUrl?: string | null;
   role: string;
   permissions?: string[];
   owner?: { ownerId: number; businessName: string | null; gstNo: string | null; kycStatus: string; bankMasked: string } | null;
@@ -24,6 +25,8 @@ export interface AppConfig {
   minAppVersion: string; latestAppVersion: string; forceUpdate: boolean; appUpdateUrl: string; maintenanceMode: boolean;
   supportPhone: string; supportEmail: string; holdMinutes: number; nearMeRadiusKm: number; payAtHotelSurchargePct: number;
   cancellationSlabs: { hoursBefore: number; refundPct: number }[]; adminOffice?: AdminOffice | null;
+  /** Set on the backend. Without it there is no Google button. */
+  googleClientId?: string | null;
 }
 export interface LodgeCard {
   id: number; name: string; area: string; cityId: number; latitude: number; longitude: number; rating: number; reviewCount: number;
@@ -35,7 +38,7 @@ export interface Home { banners: Banner[]; nearby: LodgeCard[]; topRated: LodgeC
 export interface Photo { id: number; url: string; isCover: boolean }
 export interface RoomType {
   id: number; name: string; ac: boolean; maxGuests: number; totalRooms: number; basePricePaise: number; weekendPricePaise: number;
-  bedType: string; sizeSqft: number; active: boolean;
+  bedType: string; sizeSqft: number; active: boolean; photos?: { id: number; url: string }[];
 }
 export interface LodgeDetail {
   id: number; name: string; cityId: number; area: string; address: string; landmark: string; pincode: string; latitude: number; longitude: number;
@@ -61,6 +64,7 @@ export interface Booking {
   guestName: string; guestPhone: string; subtotalPaise: number; discountPaise: number; gstPaise: number; surchargePaise: number;
   totalPaise: number; amountPaidOnlinePaise: number; amountDueAtHotelPaise: number; refundPaise: number; couponCode: string | null;
   source: string; holdExpiresAt: string | null; needsAcceptance: boolean; reviewed: boolean; createdAt: string | null; contact?: Contact | null;
+  review?: { reviewId: number; rating: number; comment: string | null; ownerReply: string | null } | null;
 }
 export interface CancelPreview { refundPct: number; refundPaise: number; hoursBeforeCheckIn: number; rule: string }
 export interface PaymentOrder { keyId: string; orderId: string; amountPaise: number; currency: string; bookingId: number; bookingNo: string; name: string; description: string; holdExpiresAt: string | null }

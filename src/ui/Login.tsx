@@ -5,12 +5,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useCountdown } from '../core/hooks';
 import { messageOf } from '../core/client';
 import { digits } from '../core/format';
+import { googleAvailable, googleIdToken } from '../core/google';
 import { isEmail, isMobile } from '../core/rules';
 import { api, appName, variant } from '../core/services';
 import { useSession } from '../core/session';
 import type { OtpSent } from '../api/types';
 import { Emblem, Hero } from './brand';
 import { Button, Check, Chip, Field, Menu, MenuRow, Notice, Pill, Row, T } from './kit';
+import { useConfig } from './shared';
 import { color, space } from './theme';
 
 const INTRO = {
@@ -77,6 +79,12 @@ export default function Login({ onSkip }: { onSkip?: () => void }) {
     });
   };
 
+  const clientId = useConfig().data?.googleClientId;
+  const google = () => attempt(async () => {
+    const idToken = await googleIdToken(clientId!);
+    if (idToken) await session.signIn(await api.auth.google(idToken));
+  });
+
   useEffect(() => {
     if (code.length === 6 && sent) verify(code);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,6 +138,12 @@ export default function Login({ onSkip }: { onSkip?: () => void }) {
               )}
               {error ? <Notice tone="bad" icon="alert-circle-outline">{error}</Notice> : null}
               <Button title={admin ? 'Continue' : 'Get the code'} busy={busy} onPress={sendCode} />
+              {variant === 'guest' && googleAvailable && clientId ? (
+                <>
+                  <Button kind="secondary" icon="google" title="Continue with Google" disabled={busy} onPress={google} />
+                  <T v="small" center c={color.slate}>By continuing with Google you agree to the Terms of service and the Privacy policy.</T>
+                </>
+              ) : null}
               {variant === 'partner' ? (
                 <>
                   <T v="small" c={color.slate}>Lodge owners and reception staff use the mobile number from their invitation.</T>

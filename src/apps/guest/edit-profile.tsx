@@ -8,7 +8,8 @@ import { useAction } from '@/core/hooks';
 import { isEmail } from '@/core/rules';
 import { api } from '@/core/services';
 import { useSession } from '@/core/session';
-import { Button, Card, Chip, Field, Page, Pill, Row, Section, T, TopBar } from '@/ui/kit';
+import { Button, Card, Chip, Col, Field, Page, Pill, Row, Section, T, TopBar } from '@/ui/kit';
+import { ProfilePhoto } from '@/ui/ProfilePhoto';
 import { color, space } from '@/ui/theme';
 
 export default function EditProfile() {
@@ -26,6 +27,7 @@ export default function EditProfile() {
   return (
     <Page header={<TopBar title="Edit profile" onBack={() => router.back()} />}>
       <Card style={{ gap: space.l }}>
+        <Row gap={space.l}><ProfilePhoto size={72} /><Col grow><T v="strong">Profile photo</T><T v="small" c={color.slate}>Only you can see it.</T></Col></Row>
         <Field label="Full name" value={name} onChange={setName} maxLength={80} autoComplete="name" />
         <View style={{ gap: 6 }}><T v="label" c={color.slate}>Gender (optional)</T><Row wrap>{[['F', 'Female'], ['M', 'Male'], ['O', 'Other']].map(([v, l]) => <Chip key={v} label={l!} on={gender === v} onPress={() => setGender(v!)} />)}</Row></View>
         <Button title="Save" busy={save.busy} disabled={name.trim().length < 2} onPress={() => save.run()} />
