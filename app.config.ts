@@ -22,6 +22,9 @@ export default (_: ConfigContext): ExpoConfig => {
   const variant = currentVariant();
   const app = VARIANTS[variant];
   const usesLocation = variant !== 'admin';
+  // Set by `eas init`. Without it, updates stay off and local builds run as before.
+  // One EAS project per app: EAS_PROJECT_ID_GUEST, EAS_PROJECT_ID_PARTNER, EAS_PROJECT_ID_ADMIN (EAS_PROJECT_ID as fallback).
+  const projectId = process.env[`EAS_PROJECT_ID_${variant.toUpperCase()}`] ?? process.env.EAS_PROJECT_ID;
 
   return {
     name: app.name,
@@ -106,10 +109,21 @@ export default (_: ConfigContext): ExpoConfig => {
       ],
     ],
     experiments: { reactCompiler: true },
+    // Over-the-air updates. The runtime version is the app version: an update reaches only builds with the same
+    // version, so bump `version` above whenever a native change (permission, native module, SDK) ships.
+    runtimeVersion: { policy: 'appVersion' },
+    updates: projectId
+      ? {
+          url: `https://u.expo.dev/${projectId}`,
+          enabled: true,
+          checkAutomatically: 'ON_LOAD',
+          fallbackToCacheTimeout: 0,
+        }
+      : { enabled: false },
     extra: {
       variant,
       apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://kailash-backend-ivpi.onrender.com/api/v1/',
-      eas: process.env.EAS_PROJECT_ID ? { projectId: process.env.EAS_PROJECT_ID } : undefined,
+      eas: projectId ? { projectId } : undefined,
     },
   };
 };
