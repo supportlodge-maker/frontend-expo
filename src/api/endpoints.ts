@@ -76,6 +76,8 @@ export const guestApi = (c: Client) => ({
   addGuest: (body: { name: string; age?: number; gender?: string }) => c.post<T.SavedGuest>('me/guests', body),
   removeGuest: (id: number) => c.del(`me/guests/${id}`),
   sendEmailCode: (email: string) => c.post<T.OtpSent>('me/email/verify/send', { email }),
+  sendMobileCode: (mobile: string) => c.post<T.OtpSent>('me/mobile/verify/send', { mobile }),
+  confirmMobile: (challengeId: string, otp: string) => c.post<{ account: T.Me; session: T.TokenPair | null }>('me/mobile/verify/confirm', { challengeId, otp }),
   confirmEmail: (challengeId: string, otp: string) => c.post<T.Me>('me/email/verify/confirm', { challengeId, otp }),
 });
 
