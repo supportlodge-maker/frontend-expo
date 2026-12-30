@@ -7,7 +7,7 @@ import { ApiError } from './client';
 import { api } from './services';
 
 const MAX_BYTES = 10 * 1024 * 1024;
-export type Purpose = 'LODGE_PHOTO' | 'KYC_DOC' | 'ID_PROOF' | 'APPLICATION';
+export type Purpose = 'LODGE_PHOTO' | 'ROOM_PHOTO' | 'PROFILE_PHOTO' | 'KYC_DOC' | 'ID_PROOF' | 'APPLICATION';
 export interface Picked { uri: string; mimeType: string }
 
 async function readBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
@@ -17,16 +17,17 @@ async function readBytes(uri: string): Promise<Uint8Array<ArrayBuffer>> {
 
 /** Files go straight to storage with a one-time link. The backend only learns the key. */
 export async function upload(purpose: Purpose, file: Picked): Promise<{ fileKey: string; sha256: string }> {
-  const allowed = purpose === 'LODGE_PHOTO' ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/jpeg', 'image/png', 'application/pdf', ...(purpose === 'APPLICATION' ? [] : ['image/webp'])];
+  const picture = purpose.endsWith('_PHOTO');
+  const allowed = picture ? ['image/jpeg', 'image/png', 'image/webp'] : ['image/jpeg', 'image/png', 'application/pdf', ...(purpose === 'APPLICATION' ? [] : ['image/webp'])];
   if (!allowed.includes(file.mimeType)) {
-    throw new Error(purpose === 'LODGE_PHOTO' ? 'Choose a JPG, PNG or WebP photo' : 'Choose a JPG, PNG or PDF file');
+    throw new Error(picture ? 'Choose a JPG, PNG or WebP photo' : 'Choose a JPG, PNG or PDF file');
   }
   const bytes = await readBytes(file.uri);
   if (!bytes.length || bytes.length > MAX_BYTES) throw new Error('The file must be under 10 MB');
 
   const slot: Presigned = purpose === 'APPLICATION'
     ? await api.auth.presignRequest(file.mimeType).then((s) => ({ ...s, fileKey: s.storageKey }))
-    : await api.owner.presign({ purpose, contentType: file.mimeType, sizeBytes: bytes.length });
+    : await (purpose === 'PROFILE_PHOTO' ? api.common : api.owner).presign({ purpose, contentType: file.mimeType, sizeBytes: bytes.length });
   let response: Response;
   try {
     response = await fetch(slot.uploadUrl, { method: slot.method, headers: slot.headers, body: bytes });

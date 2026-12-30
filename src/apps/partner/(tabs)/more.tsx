@@ -10,6 +10,7 @@ import { useCan, useLodges } from '@/features/partner/lodge';
 import { AppLockRow } from '@/ui/AppLock';
 import { Button, Card, Col, Menu, MenuRow, Page, Pill, Row, Section, T, TopBar } from '@/ui/kit';
 import { ConfirmSheet, useConfig } from '@/ui/shared';
+import { ProfilePhoto } from '@/ui/ProfilePhoto';
 import { color, space } from '@/ui/theme';
 
 export default function More() {
@@ -26,7 +27,7 @@ export default function More() {
     <Page header={<TopBar title="More" />} gap={space.xl}>
       <Card>
         <Row gap={space.m}>
-          <Col style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: color.indigo, alignItems: 'center', justifyContent: 'center' }}><T v="title" c={color.white}>{(me?.name?.[0] ?? 'K').toUpperCase()}</T></Col>
+          <ProfilePhoto size={52} />
           <Col grow><T v="heading" lines={1}>{me?.owner?.businessName ?? me?.name}</T><T v="small" c={color.slate}>{me?.name} · +91 {me?.mobile}</T></Col>
           <Pill tone={owner ? 'info' : 'neutral'} label={owner ? 'Owner' : 'Reception'} />
         </Row>

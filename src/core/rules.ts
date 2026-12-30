@@ -45,6 +45,7 @@ export interface SubmitCheck {
   roomTypes: number;
 }
 export const MIN_LODGE_PHOTOS = 3;
+export const MAX_ROOM_PHOTOS = 10;
 export const MAX_LODGE_PHOTOS = 40;
 export function submitChecks(l: SubmitCheck): { label: string; ok: boolean }[] {
   return [

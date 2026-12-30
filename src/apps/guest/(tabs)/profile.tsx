@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
-import { firstName } from '@/core/format';
 import { useAction } from '@/core/hooks';
 import { api, appName, appVersion } from '@/core/services';
 import { useSession } from '@/core/session';
@@ -10,6 +9,7 @@ import { openUrl } from '@/core/device';
 import { SignInPrompt } from '@/features/guest/account';
 import { Hero } from '@/ui/brand';
 import { Button, Col, Menu, MenuRow, Page, Pill, Row, Section, T, TopBar } from '@/ui/kit';
+import { ProfilePhoto } from '@/ui/ProfilePhoto';
 import { ConfirmSheet, useNotices } from '@/ui/shared';
 import { color, space } from '@/ui/theme';
 
@@ -42,8 +42,8 @@ export default function Profile() {
     <ScrollView style={{ backgroundColor: color.paper }} contentContainerStyle={{ paddingBottom: 32 }}>
       <Hero>
         <Row gap={space.l}>
-          <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: color.white, alignItems: 'center', justifyContent: 'center' }}><T v="hero" c={color.indigo}>{(firstName(me?.name ?? '')[0] ?? 'K').toUpperCase()}</T></View>
-          <Col grow gap={2}><T v="title" c={color.white} lines={1}>{me?.name || 'Add your name'}</T><T c="#DCE1F7">+91 {me?.mobile}</T>
+          <ProfilePhoto />
+          <Col grow gap={2}><T v="title" c={color.white} lines={1}>{me?.name || 'Add your name'}</T>{me?.mobile ? <T c="#DCE1F7">+91 {me.mobile}</T> : null}
             {me?.email ? <Pill tone={me.emailVerified ? 'good' : 'warn'} label={me.emailVerified ? me.email : 'Email not verified'} /> : null}</Col>
         </Row>
       </Hero>
@@ -61,7 +61,7 @@ export default function Profile() {
         <Button kind="quiet" title="Delete my account" onPress={() => setAsk('delete')} />
         <T v="small" c={color.slate} center>{appName} {appVersion} · SRR Smart Solutions Pvt. Ltd.</T>
       </View>
-      <ConfirmSheet open={ask === 'out'} title="Log out?" text="You will need a new code to sign in again." confirm="Log out" busy={out.busy} onClose={() => setAsk(null)} onConfirm={() => out.run()} />
+      <ConfirmSheet open={ask === 'out'} title="Log out?" text="You will need to sign in again." confirm="Log out" busy={out.busy} onClose={() => setAsk(null)} onConfirm={() => out.run()} />
       <ConfirmSheet open={ask === 'delete'} danger title="Delete your account?" text="Your profile, saved guests and wishlist are removed. This cannot be undone. Finish or cancel upcoming bookings first." confirm="Delete" busy={remove.busy} error={remove.error} onClose={() => { setAsk(null); remove.reset(); }} onConfirm={() => remove.run()} />
     </ScrollView>
   );

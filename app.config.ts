@@ -91,6 +91,9 @@ export default (_: ConfigContext): ExpoConfig => {
             ],
           ] as [string, object][])
         : []),
+      ...(variant === 'guest'
+        ? ([['expo-image-picker', { photosPermission: 'Choose your profile photo.', cameraPermission: false, microphonePermission: false }]] as [string, object][])
+        : []),
       ...(variant === 'guest' ? [] : ([['expo-local-authentication', { faceIDPermission: `${app.name} uses Face ID to open the app lock.` }]] as [string, object][])),
       [
         'expo-build-properties',
