@@ -1,6 +1,7 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 
+import type { Page } from '../api/types';
 import { useToast } from '../ui/toast';
 import { messageOf } from './client';
 
@@ -61,4 +62,18 @@ export function useCountdown(until: number | null): number {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [until]);
   return seconds;
+}
+
+/** A list the server gives in pages. `data` holds everything loaded so far; `more` loads the next page. */
+export function usePaged<I>(key: unknown[], load: (page: number) => Promise<Page<I>>) {
+  const query = useInfiniteQuery({
+    queryKey: [...key, 'paged'], queryFn: ({ pageParam }) => load(pageParam), initialPageParam: 1, placeholderData: keepPreviousData,
+    getNextPageParam: (last) => (last.hasMore ? last.page + 1 : undefined),
+  });
+  const pages = query.data?.pages;
+  return {
+    data: pages ? { items: pages.flatMap((p) => p.items), total: pages[0]?.total ?? 0 } : undefined,
+    error: query.error, isPending: query.isPending, refetch: query.refetch,
+    more: query.hasNextPage ? () => void query.fetchNextPage() : null, loadingMore: query.isFetchingNextPage,
+  };
 }

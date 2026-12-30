@@ -1,14 +1,13 @@
-import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 
 import type { Ticket } from '@/api/types';
 import { dateTime, words } from '@/core/format';
-import { useAction } from '@/core/hooks';
+import { useAction, usePaged } from '@/core/hooks';
 import { api } from '@/core/services';
 import { useAllowed } from '@/features/admin/access';
 import { Screen } from '@/features/admin/pieces';
-import { Button, Card, Chips, Field, InfoRow, Loaded, Notice, Pill, Row, Section, Sheet, T } from '@/ui/kit';
+import { Button, Card, Chips, Field, InfoRow, Loaded, Notice, Pill, Row, Section, Sheet, ShowMore, T } from '@/ui/kit';
 import { ticketTone } from '@/ui/shared';
 import { color } from '@/ui/theme';
 
@@ -19,7 +18,7 @@ export default function Tickets() {
   const [status, setStatus] = useState<string | null>('OPEN');
   const [open, setOpen] = useState<Ticket | null>(null);
   const [text, setText] = useState('');
-  const list = useQuery({ queryKey: ['tickets', status], queryFn: () => api.admin.tickets(status ?? undefined) });
+  const list = usePaged(['tickets', status], (page) => api.admin.tickets(status ?? undefined, page));
   const id = open?.ticketId ?? 0;
   const close = () => { setOpen(null); setText(''); };
   const reply = useAction(() => api.admin.replyTicket(id, text.trim()), { inline: true, refresh: ['tickets', 'queue'], done: 'Reply sent', onDone: close });
@@ -35,6 +34,7 @@ export default function Tickets() {
           </Card>
         ))}
       </Loaded>
+      <ShowMore list={list} />
       <Sheet open={!!open} title={open?.subject ?? 'Ticket'} onClose={close}>
         <Card><InfoRow label="Number" value={`#${id}`} /><InfoRow label="About" value={words(open?.category)} /><InfoRow label="Received" value={dateTime(open?.createdAt)} /></Card>
         <Row>

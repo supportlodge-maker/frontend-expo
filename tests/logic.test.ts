@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { bookingSteps, calendarLink, ownerTab } from '../src/core/booking';
 import { addDays, addMonths, clock12, daysBetween, daysInMonth, money, moneyCompact, parseRupees, plural, weekday, words } from '../src/core/format';
 import { htmlBlocks, htmlToText, textToHtml } from '../src/core/html';
-import { bankProblem, fillNights, inviteToken, isRazorpayKey, leftoverBlocks, raised, submitChecks, updateKind } from '../src/core/rules';
+import { bankProblem, fillNights, inviteToken, isRazorpayKey, leftoverBlocks, pickNight, raised, submitChecks, updateKind } from '../src/core/rules';
 
 test('money uses Indian grouping and shows paise only when needed', () => {
   assert.equal(money(12345600), '₹1,23,456');
@@ -87,4 +87,21 @@ test('website pages: nothing runs, and the editor keeps headings, paragraphs and
   assert.equal(htmlToText(textToHtml(text)), text);
   assert.equal(textToHtml('a <b> & c'), '<p>a &lt;b&gt; &amp; c</p>');
   assert.equal(textToHtml('one\ntwo'), '<p>one two</p>');
+});
+
+test('nights in the price calendar stretch, shrink and clear', () => {
+  const one = pickNight(null, '2027-01-01');
+  assert.deepEqual(one, { from: '2027-01-01', to: '2027-01-01' });
+  const two = pickNight(one, '2027-01-02');
+  assert.deepEqual(two, { from: '2027-01-01', to: '2027-01-02' });
+  const more = pickNight(two, '2027-02-10');
+  assert.deepEqual(more, { from: '2027-01-01', to: '2027-02-10' });
+  assert.deepEqual(pickNight(more, '2026-12-30'), { from: '2026-12-30', to: '2027-02-10' });
+  assert.deepEqual(pickNight(more, '2027-01-05'), { from: '2027-01-01', to: '2027-01-05' });
+  assert.equal(pickNight(one, '2027-01-01'), null);
+});
+
+test('a guest still in the house after the check-out day stays under Today', () => {
+  assert.equal(ownerTab({ status: 'CHECKED_IN', checkIn: '2026-12-26', checkOut: '2026-12-28' }, '2026-12-30'), 'today');
+  assert.equal(ownerTab({ status: 'COMPLETED', checkIn: '2026-12-26', checkOut: '2026-12-28' }, '2026-12-30'), 'past');
 });

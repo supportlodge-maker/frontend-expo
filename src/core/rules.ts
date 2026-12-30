@@ -120,3 +120,14 @@ export function fillNights(rows: { date: string; roomsTotal: number; roomsBooked
     return { date, roomsTotal, roomsBooked, occupancyPct: roomsTotal ? (100 * roomsBooked) / roomsTotal : 0 };
   });
 }
+
+export interface Nights { from: string; to: string }
+/** Tapping nights in the price calendar: a later or earlier night stretches the selection, one inside it ends it there. */
+export function pickNight(chosen: Nights | null, day: string): Nights | null {
+  if (!chosen) return { from: day, to: day };
+  if (chosen.from === chosen.to && day === chosen.from) return null;
+  return day < chosen.from ? { from: day, to: chosen.to } : { from: chosen.from, to: day };
+}
+
+/** Prices the server accepts, for a night before GST. */
+export const priceInRange = (paise: number | null): paise is number => paise !== null && paise >= 10_000 && paise <= 10_000_000;

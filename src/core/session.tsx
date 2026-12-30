@@ -2,10 +2,14 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 
 import type { Me } from '../api/types';
 import { ApiError, type Tokens } from './client';
-import { api, onSessionEnded, queries } from './services';
+import { api, onSessionEnded, queries, variant } from './services';
 import { tokenStore } from './storage';
 
 type State = { phase: 'starting' | 'signedOut' | 'offline' } | { phase: 'signedIn'; me: Me };
+
+const NOT_A_GUEST = 'This number belongs to a lodge owner or reception login, which cannot book stays. Use the partner app, or sign in here with another number.';
+/** The server refuses bookings, saved lodges and guests to lodge logins, so the guest app does not sign them in. */
+const wrongApp = (me: Me) => variant === 'guest' && me.kind !== 'GUEST';
 
 interface Session {
   phase: State['phase'];
@@ -29,7 +33,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const restore = useCallback(async () => {
     if (!(await tokenStore.read())) return setState({ phase: 'signedOut' });
     try {
-      setState({ phase: 'signedIn', me: await api.common.me() });
+      const me = await api.common.me();
+      if (wrongApp(me)) {
+        await tokenStore.write(null);
+        return setState({ phase: 'signedOut' });
+      }
+      setState({ phase: 'signedIn', me });
     } catch (error) {
       if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
         await tokenStore.write(null);
@@ -65,6 +74,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         try {
           await prepare?.();
           const me = await api.common.me();
+          if (wrongApp(me)) throw new Error(NOT_A_GUEST);
           queries.clear();
           setState({ phase: 'signedIn', me });
         } catch (error) {

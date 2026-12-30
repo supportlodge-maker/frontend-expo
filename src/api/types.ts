@@ -110,7 +110,7 @@ export interface Payment { id?: number; paymentId?: number; bookingId: number; b
 export interface Coupon { code: string; type: 'PERCENT' | 'FLAT'; value: number; maxDiscountPaise: number; minBookingPaise: number; validTill: string; usageLimit: number; usedCount: number; active: boolean; description: string }
 export interface AuditRow { id: number; actor: string; action: string; entity: string; entityId: string | null; detail: string | null; at: string }
 export interface LodgeRequest { id: number; reference: string; applicantName: string; mobile: string | null; email: string | null; cityId: number | null; lodgeName: string | null; status: string; createdAt: string | null; decidedAt: string | null; documents?: { id: number; docType: string; sha256: string; createdAt: string | null }[] }
-export interface SubAdmin { id: number; email: string; name: string; role: string; permissions: string[]; status: string }
+export interface SubAdmin { id: number; email: string; name: string; role: string; permissions: string[]; roles?: string[]; status: string }
 export interface AgentApplication { id: number; name: string; mobile: string; email: string | null; cityName: string | null; note: string | null; status: string; decisionReason: string | null; createdAt: string | null }
 export interface AdminSettings {
   holdMinutes: number; defaultCommissionPct: number; paymentGatewayFeePct: number; payAtHotelSurchargePct: number; nearMeRadiusKm: number;
