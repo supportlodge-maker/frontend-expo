@@ -17,6 +17,7 @@ export const authApi = (c: Client) => ({
     c.post<T.TokenPair>('auth/otp/verify', { challengeId, otp, app }, { anonymous: true }),
   invite: (token: string) => c.get<Record<string, string | null>>(`auth/invites/${encodeURIComponent(token)}`),
   acceptInvite: (token: string, challengeId: string, otp: string) => c.post<T.TokenPair>(`auth/invites/${encodeURIComponent(token)}/accept`, { challengeId, otp, consent: true }, { anonymous: true }),
+  google: (idToken: string) => c.post<T.TokenPair>('auth/google', { idToken }, { anonymous: true }),
   presignRequest: (contentType: string) =>
     c.post<{ uploadUrl: string; method: string; headers: Record<string, string>; storageKey: string }>('public/uploads/presign', { purpose: 'request_document', contentType }, { anonymous: true }),
   applyLodge: (body: T.LodgeApplication) => c.post<{ reference: string; statusToken?: string; status?: string }>('public/lodge-requests', body, { anonymous: true }),
@@ -29,6 +30,9 @@ export const commonApi = (c: Client) => ({
   me: () => c.get<T.Me>('me'),
   updateMe: (body: { name?: string; gender?: string }) => c.put<T.Me>('me', body),
   deleteMe: () => c.del('me'),
+  presign: (body: { purpose: string; contentType: string; sizeBytes: number }) => c.post<T.Presigned>('uploads/presign', body),
+  setPhoto: (fileKey: string) => c.post<T.Me>('me/photo', { fileKey }),
+  removePhoto: () => c.del<T.Me>('me/photo'),
   page: (slug: string) => c.get<T.SitePage>(`pages/${encodeURIComponent(slug)}`),
   devices: () => c.get<T.Device[]>('me/sessions'),
   signOutDevice: (id: string) => c.del(`me/sessions/${encodeURIComponent(id)}`),
@@ -67,6 +71,7 @@ export const guestApi = (c: Client) => ({
   verifyPayment: (body: { razorpayOrderId: string; razorpayPaymentId: string; razorpaySignature: string }) =>
     c.post<T.Booking>('payments/verify', body, { idempotent: true }),
   review: (bookingId: number, rating: number, comment: string) => c.post<T.Review>(`bookings/${bookingId}/review`, { rating, comment }),
+  editReview: (id: number, rating: number, comment: string) => c.put<T.Review>(`reviews/${id}`, { rating, comment }),
   guests: () => c.get<T.SavedGuest[]>('me/guests'),
   addGuest: (body: { name: string; age?: number; gender?: string }) => c.post<T.SavedGuest>('me/guests', body),
   removeGuest: (id: number) => c.del(`me/guests/${id}`),
@@ -93,6 +98,8 @@ export const ownerApi = (c: Client) => ({
   addRoomType: (id: number, body: T.RoomTypeInput) => c.post<T.RoomType>(`owner/lodges/${id}/room-types`, body),
   updateRoomType: (id: number, body: T.RoomTypeInput) => c.put<T.RoomType>(`owner/room-types/${id}`, body),
   removeRoomType: (id: number) => c.del(`owner/room-types/${id}`),
+  addRoomPhoto: (id: number, fileKey: string) => c.post<{ id: number; url: string }>(`owner/room-types/${id}/photos`, { fileKey }),
+  removeRoomPhoto: (id: number, photoId: number) => c.del(`owner/room-types/${id}/photos/${photoId}`),
   calendar: (id: number, from_date: string, days: number) => c.get<T.CalendarDay[]>(`owner/room-types/${id}/calendar`, { from_date, days }),
   setPrice: (id: number, fromDate: string, toDate: string, pricePaise: number | null) =>
     c.put<unknown>(`owner/room-types/${id}/calendar`, pricePaise === null ? { fromDate, toDate, clearPrice: true } : { fromDate, toDate, pricePaise }),

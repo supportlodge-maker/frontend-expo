@@ -34,7 +34,11 @@ export default function BookingPage() {
     refresh: ['booking', 'bookings', 'rooms'], inline: true, onDone: close,
     done: (b) => (b.refundPaise > 0 ? `Cancelled. ${money(b.refundPaise)} is on its way back to you.` : 'Booking cancelled.'),
   });
-  const review = useAction(() => api.guest.review(id, stars, comment.trim()), { done: 'Thank you for your review.', refresh: ['booking', 'bookings', 'reviews'], inline: true, onDone: close });
+  const mine = query.data?.review;
+  const review = useAction(() => (mine ? api.guest.editReview(mine.reviewId, stars, comment.trim()) : api.guest.review(id, stars, comment.trim())), {
+    done: mine ? 'Review updated.' : 'Thank you for your review.', refresh: ['booking', 'bookings', 'reviews', 'lodge'], inline: true, onDone: close,
+  });
+  const rate = () => { setStars(mine?.rating ?? 5); setComment(mine?.comment ?? ''); review.reset(); setSheet('review'); };
   const invoice = useAction((no: string) => api.guest.invoice(id).then((bytes) => shareFile(`Invoice-${no}.pdf`, 'application/pdf', bytes)));
 
   return (
@@ -100,7 +104,16 @@ export default function BookingPage() {
                 </Card>
               </Section>
 
-              {b.status === 'COMPLETED' && !b.reviewed && daysBetween(b.checkOut, today()) <= REVIEW_DAYS ? <Button icon="star-outline" title="Rate your stay" onPress={() => setSheet('review')} /> : null}
+              {b.status === 'COMPLETED' && !b.reviewed && daysBetween(b.checkOut, today()) <= REVIEW_DAYS ? <Button icon="star-outline" title="Rate your stay" onPress={rate} /> : null}
+              {b.review ? (
+                <Section title="Your review">
+                  <Card style={{ gap: 8 }}>
+                    <Row><Stars value={b.review.rating} size={22} /><View style={{ flex: 1 }} /><Button small kind="secondary" icon="pencil-outline" title="Edit" onPress={rate} /></Row>
+                    {b.review.comment ? <T>{b.review.comment}</T> : null}
+                    {b.review.ownerReply ? <Notice tone="neutral" icon="reply">Reply from the lodge: {b.review.ownerReply}</Notice> : null}
+                  </Card>
+                </Section>
+              ) : null}
               {hasInvoice(b) ? <Button kind="secondary" icon="file-document-outline" title="Download the invoice" busy={invoice.busy} onPress={() => invoice.run(b.bookingNo)} /> : null}
               {canCancel(b) ? null : <Button kind="secondary" icon="calendar-refresh-outline" title="Book this lodge again" onPress={() => router.push({ pathname: '/lodge/[id]', params: { id: b.lodgeId } })} />}
               <Button kind="secondary" icon="message-text-outline" title="Get help with this booking" onPress={() => router.push({ pathname: '/support', params: { bookingId: b.id } })} />
@@ -119,11 +132,11 @@ export default function BookingPage() {
         {cancel.error ? <Notice tone="bad">{cancel.error}</Notice> : null}
         <Row><Button grow kind="secondary" title="Keep it" onPress={close} /><Button grow kind="danger" title="Cancel booking" busy={cancel.busy} disabled={!preview.data} onPress={() => cancel.run()} /></Row>
       </Sheet>
-      <Sheet open={sheet === 'review'} title="Rate your stay" onClose={close}>
+      <Sheet open={sheet === 'review'} title={mine ? 'Edit your review' : 'Rate your stay'} onClose={close}>
         <Stars value={stars} size={40} onChange={setStars} />
         <Field label="What should other guests know? (optional)" value={comment} onChange={setComment} multiline maxLength={2000} />
         {review.error ? <Notice tone="bad">{review.error}</Notice> : null}
-        <Button title="Send review" busy={review.busy} onPress={() => review.run()} />
+        <Button title={mine ? 'Save changes' : 'Send review'} busy={review.busy} onPress={() => review.run()} />
       </Sheet>
     </Page>
   );

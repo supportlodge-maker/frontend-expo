@@ -80,3 +80,14 @@ npm test
 - **Photos, KYC and guest ID uploads** need file storage on the server. Check-in in the partner app needs the ID photo.
 - **Online payment** needs real Razorpay keys on the server. Until then the guest app says so and offers paying at the hotel.
 - **Push messages** need a Firebase project. Until then notices show inside the apps.
+
+## Google sign-in (guest app, Android)
+
+The button appears once the backend knows the Google client. No app rebuild is needed for that.
+
+1. In Google Cloud Console, set up the OAuth consent screen, then create two OAuth client IDs in the same project:
+   - **Web application**: its client ID goes into `GOOGLE_CLIENT_IDS` on the backend.
+   - **Android**: package `com.srrsmart.user` and the SHA-1 of the key that signs the app. Add one for each signing key, including the Play Store's.
+2. Restart the backend. `app/config` then returns `googleClientId`, and the sign-in page shows the button.
+
+There is no secret in the app. The backend checks every Google token itself.
