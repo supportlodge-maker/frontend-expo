@@ -1,0 +1,16 @@
+# Sends the JavaScript of this commit to the installed partner apps, without a new APK.
+# Runs only when someone starts it, never on a push.
+name: Publish the partner update
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  update:
+    name: Publish the over-the-air update
+    type: update
+    env:
+      APP_VARIANT: partner
+    params:
+      channel: partner
+      platform: android
