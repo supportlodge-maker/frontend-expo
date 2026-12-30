@@ -1,10 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { plural } from '@/core/format';
+import { usePaged } from '@/core/hooks';
 import { api } from '@/core/services';
 import { LodgeRow, Screen } from '@/features/admin/pieces';
-import { Chips, Empty, Field, Loaded, T } from '@/ui/kit';
+import { Chips, Empty, Field, Loaded, ShowMore, T } from '@/ui/kit';
 import { PickerField, useCities } from '@/ui/shared';
 import { color } from '@/ui/theme';
 
@@ -14,7 +14,7 @@ export default function Lodges() {
   const [status, setStatus] = useState<string | null>(null);
   const [city, setCity] = useState(0);
   const [text, setText] = useState('');
-  const list = useQuery({ queryKey: ['lodges', status, city], queryFn: () => api.admin.lodges({ status: status ?? undefined, city_id: city || undefined }) });
+  const list = usePaged(['lodges', status, city], (page) => api.admin.lodges({ status: status ?? undefined, city_id: city || undefined, page }));
   return (
     <Screen title="All lodges" need={['LODGE_MANAGE']} onRefresh={list.refetch}>
       <Field label="Search" icon="magnify" placeholder="Lodge or area" value={text} onChange={setText} />
@@ -23,9 +23,10 @@ export default function Lodges() {
       <Loaded query={list}>
         {(p) => {
           const rows = p.items.filter((l) => `${l.name} ${l.area}`.toLowerCase().includes(text.trim().toLowerCase()));
-          return rows.length ? <><T v="small" c={color.slate}>{plural(rows.length, 'lodge')}{p.total > p.items.length ? ` of the first ${p.items.length}. Choose a city to see the rest.` : ''}</T>{rows.map((l) => <LodgeRow key={l.id} l={l}><T v="label" c={color.slate}>Commission {l.commissionPct}%{l.reviewCount ? ` · ★ ${l.rating}` : ''}</T></LodgeRow>)}</> : <Empty icon="home-search-outline" title="No lodge found" text="Change the search or the filters." />;
+          return rows.length ? <><T v="small" c={color.slate}>{plural(rows.length, 'lodge')}{p.total > p.items.length ? ` of the first ${p.items.length}. Show more at the end of the list, or choose a city.` : ''}</T>{rows.map((l) => <LodgeRow key={l.id} l={l}><T v="label" c={color.slate}>Commission {l.commissionPct}%{l.reviewCount ? ` · ★ ${l.rating}` : ''}</T></LodgeRow>)}</> : <Empty icon="home-search-outline" title="No lodge found" text="Change the search or the filters." />;
         }}
       </Loaded>
+      <ShowMore list={list} />
     </Screen>
   );
 }

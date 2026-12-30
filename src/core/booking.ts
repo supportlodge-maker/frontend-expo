@@ -59,6 +59,8 @@ export type OwnerTab = 'today' | 'upcoming' | 'past';
 /** Same split as the Kotlin partner app: live stays around today, later arrivals, and everything else. */
 export function ownerTab(b: Pick<Booking, 'status' | 'checkIn' | 'checkOut'>, day: string): OwnerTab {
   const live = ['CONFIRMED', 'CHECKED_IN', 'PENDING_PAYMENT'].includes(b.status);
+  // A guest who stays past the check-out day is still in the house until reception checks them out.
+  if (b.status === 'CHECKED_IN') return 'today';
   if (live && b.checkIn <= day && b.checkOut >= day) return 'today';
   if (['CONFIRMED', 'PENDING_PAYMENT'].includes(b.status) && b.checkIn > day) return 'upcoming';
   return 'past';

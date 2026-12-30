@@ -309,6 +309,11 @@ export function Loaded<D>({ query, empty, children, picture, rows }: {
   return <Empty icon="cloud-off-outline" title="Could not load this" text={text} action="Try again" onAction={() => query.refetch()} />;
 }
 
+/** The button under a list that the server gives in pages. */
+export function ShowMore({ list }: { list: { more: (() => void) | null; loadingMore: boolean } }) {
+  return list.more ? <Button kind="secondary" title="Show more" busy={list.loadingMore} onPress={list.more} /> : null;
+}
+
 export function TopBar({ title, subtitle, onBack, right }: { title: string; subtitle?: string; onBack?: () => void; right?: ReactNode }) {
   const inset = useSafeAreaInsets();
   return (

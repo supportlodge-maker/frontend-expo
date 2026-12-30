@@ -6,24 +6,25 @@ import { Pressable, View } from 'react-native';
 import type { CalendarDay } from '@/api/types';
 import { addDays, addMonths, dayMonth, daysBetween, daysInMonth, firstOfMonth, money, monthTitle, parseRupees, plural, today } from '@/core/format';
 import { useAction } from '@/core/hooks';
-import { leftoverBlocks } from '@/core/rules';
+import { leftoverBlocks, type Nights, pickNight, priceInRange, rangeProblem } from '@/core/rules';
 import { api } from '@/core/services';
 import { LodgeChips, useCan, useLodges, useRoomTypes } from '@/features/partner/lodge';
 import { monthCells } from '@/ui/dates';
 import { Button, Card, Chips, Col, Empty, Field, IconButton, InfoRow, Loaded, Notice, Page, Row, Section, Sheet, Stepper, T, TopBar } from '@/ui/kit';
 import { color, space } from '@/ui/theme';
 
+/** The most nights the server returns in one answer. */
+const MOST_DAYS = 92;
 const short = (paise: number) => { const r = paise / 100; return r >= 10000 ? `${Math.round(r / 1000)}k` : String(Math.round(r)); };
 
 export default function CalendarTab() {
   const router = useRouter();
-  const { can } = useCan();
+  const { owner, can } = useCan();
   const { list, lodge } = useLodges();
   const rooms = useRoomTypes(lodge?.id);
   const [roomId, setRoomId] = useState<number | null>(null);
   const [month, setMonth] = useState(firstOfMonth(today()));
-  const [from, setFrom] = useState<string | null>(null);
-  const [to, setTo] = useState<string | null>(null);
+  const [nights, setNights] = useState<Nights | null>(null);
   const [sheet, setSheet] = useState<'price' | 'block' | null>(null);
   const [price, setPrice] = useState('');
   const [count, setCount] = useState(1);
@@ -36,8 +37,18 @@ export default function CalendarTab() {
   });
   const blocks = useQuery({ queryKey: ['blocks', room?.id], queryFn: () => api.owner.blocks(room?.id!), enabled: !!room });
   const byDate = new Map<string, CalendarDay>((days.data ?? []).map((d) => [d.date, d]));
-  const end = to ?? from;
-  const clear = () => { setFrom(null); setTo(null); };
+  const from = nights?.from ?? null;
+  const end = nights?.to ?? null;
+  // The selection can run over several months, so its own nights are loaded, not only the month on the screen.
+  const selected = useQuery({
+    queryKey: ['calendar', room?.id, 'selected', from, end], enabled: !!room && !!nights,
+    queryFn: async () => {
+      const total = daysBetween(from!, end!) + 1;
+      const parts = Array.from({ length: Math.ceil(total / MOST_DAYS) }, (_, i) => api.owner.calendar(room?.id!, addDays(from!, i * MOST_DAYS), Math.min(MOST_DAYS, total - i * MOST_DAYS)));
+      return (await Promise.all(parts)).flat();
+    },
+  });
+  const clear = () => setNights(null);
   const done = { refresh: ['calendar', 'blocks', 'occupancy'], inline: true, onDone: () => { setSheet(null); clear(); } };
   /** The backend's end dates are the morning after the last night. */
   const range = () => ({ from: from!, toExclusive: addDays(end!, 1) });
@@ -55,30 +66,27 @@ export default function CalendarTab() {
   }, { ...done, inline: false, done: 'Rooms are open again' });
   const removeBlock = useAction((id: number) => api.owner.unblock(id), { ...done, inline: false, done: 'Block removed' });
 
-  const pick = (day: string) => {
-    if (!from || to || day < from) { setFrom(day); setTo(null); } else setTo(day);
-  };
-  const chosen = from && end ? (days.data ?? []).filter((d) => d.date >= from && d.date <= end) : [];
+  const chosen = selected.data ?? [];
+  const tooLong = from && end ? rangeProblem(from, end, 365) : null;
   const free = chosen.length ? Math.min(...chosen.map((d) => d.free)) : 0;
   const overlaps = from && end ? (blocks.data ?? []).some((b) => b.fromDate <= end && b.toDate > from) : false;
   const paise = parseRupees(price);
-  const priceOk = paise !== null && paise >= 10_000 && paise <= 10_000_000;
 
   if (!can('MANAGE_CALENDAR')) return <Page header={<TopBar title="Calendar" />}><Empty icon="lock-outline" title="Ask the owner" text="Your login does not include prices and room blocks." /></Page>;
   return (
     <Page header={<TopBar title="Prices and rooms" />} onRefresh={() => Promise.all([days.refetch(), blocks.refetch()])}
       footer={from && end && room ? (
         <View style={{ gap: space.s }}>
-          <Row><Col grow><T v="strong">{from === end ? dayMonth(from) : `${dayMonth(from)} – ${dayMonth(end)}`}</T><T v="label" c={color.slate}>{plural(daysBetween(from, end) + 1, 'night')}, {free} free on every night</T></Col><IconButton name="close" label="Clear the selection" onPress={clear} /></Row>
+          <Row><Col grow><T v="strong">{from === end ? dayMonth(from) : `${dayMonth(from)} – ${dayMonth(end)}`}</T><T v="label" c={color.slate}>{plural(daysBetween(from, end) + 1, 'night')}{tooLong ? `. ${tooLong}` : selected.data ? `, ${free} free on every night` : selected.error ? '. Could not check the free rooms' : ', checking free rooms'}</T></Col><IconButton name="close" label="Clear the selection" onPress={clear} /></Row>
           <Row>
-            <Button grow small title="Set price" onPress={() => { setPrice(''); savePrice.reset(); setSheet('price'); }} />
-            <Button grow small kind="secondary" title="Block rooms" disabled={free < 1} onPress={() => { setCount(1); setReason(''); block.reset(); setSheet('block'); }} />
+            <Button grow small title="Set price" disabled={!!tooLong} onPress={() => { setPrice(''); savePrice.reset(); setSheet('price'); }} />
+            <Button grow small kind="secondary" title="Block rooms" disabled={free < 1 || !!tooLong} onPress={() => { setCount(1); setReason(''); block.reset(); setSheet('block'); }} />
             {overlaps ? <Button grow small kind="secondary" title="Unblock" busy={unblock.busy} onPress={() => unblock.run()} /> : null}
           </Row>
         </View>
       ) : undefined}>
       <LodgeChips />
-      {list.data && !list.data.length ? <Empty icon="calendar-blank-outline" title="No lodge yet" text="Add a lodge first." action="Add a lodge" onAction={() => router.push('/add-lodge')} /> : (
+      {list.data && !list.data.length ? <Empty icon="calendar-blank-outline" title="No lodge yet" text="Add a lodge first." action={owner ? 'Add a lodge' : undefined} onAction={() => router.push('/add-lodge')} /> : (
         <Loaded query={rooms}>
           {(types) => types.length && room ? (
             <View style={{ gap: space.l }}>
@@ -99,7 +107,7 @@ export default function CalendarTab() {
                     const full = !!d && d.free === 0;
                     return (
                       <View key={i} style={{ width: `${100 / 7}%`, height: 66, padding: 2 }}>
-                        <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: past }} disabled={past || !d} onPress={() => pick(day)}
+                        <Pressable accessibilityRole="button" accessibilityState={{ selected: on, disabled: past }} disabled={past || !d} onPress={() => setNights(pickNight(nights, day))}
                           accessibilityLabel={`${dayMonth(day)}${d ? `, ${d.free} free, ${money(d.pricePaise ?? room.basePricePaise)}` : ''}`}
                           style={{ flex: 1, borderRadius: 10, alignItems: 'center', justifyContent: 'center', borderWidth: 1.5, borderColor: on ? color.indigo : d?.customPrice ? color.gold : 'transparent', backgroundColor: on ? color.indigo : past ? 'transparent' : full ? color.redTint : color.paper }}>
                           <T v="strong" c={on ? color.white : past ? '#B4B9C8' : color.ink} style={{ fontSize: 14, lineHeight: 18 }}>{Number(day.slice(8))}</T>
@@ -110,8 +118,8 @@ export default function CalendarTab() {
                   })}
                 </View>
               </Card>
-              <T v="small" c={color.slate}>Tap a night, then the last night. Gold border: a price you set. Red: sold out or blocked.</T>
-              <Button kind="secondary" icon="chart-line-variant" title="Weekend and season prices" onPress={() => router.push('/pricing')} />
+              <T v="small" c={color.slate}>Tap the first night, then the last night. To add nights, tap a later one, also in another month. Gold border: a price you set. Red: sold out or blocked.</T>
+              {owner ? <Button kind="secondary" icon="chart-line-variant" title="Weekend and season prices" onPress={() => router.push('/pricing')} /> : null}
               {blocks.data?.length ? (
                 <Section title="Blocked rooms">
                   {blocks.data.map((b) => (
@@ -121,14 +129,15 @@ export default function CalendarTab() {
                 </Section>
               ) : null}
             </View>
-          ) : <Empty icon="bed-outline" title="No room types yet" text="Add a room type to set prices and block rooms." action="Add a room type" onAction={() => router.push('/rooms')} />}
+          ) : <Empty icon="bed-outline" title="No room types yet" text="Add a room type to set prices and block rooms." action={owner ? 'Add a room type' : undefined} onAction={() => router.push('/rooms')} />}
         </Loaded>
       )}
       <Sheet open={sheet === 'price'} title="Price a night" onClose={() => setSheet(null)}>
+        {from && end && from !== end ? <InfoRow label={`${dayMonth(from)} – ${dayMonth(end)}`} value={plural(daysBetween(from, end) + 1, 'night')} /> : null}
         <InfoRow label="Normal price" value={money(room?.basePricePaise)} />
         <Field label="Price in rupees, before GST" prefix="₹" value={price} onChange={setPrice} keyboardType="decimal-pad" hint="From ₹100 to ₹1,00,000" />
         {savePrice.error ? <Notice tone="bad">{savePrice.error}</Notice> : null}
-        <Button title="Save price" busy={savePrice.busy} disabled={!priceOk} onPress={() => savePrice.run(paise)} />
+        <Button title="Save price" busy={savePrice.busy} disabled={!priceInRange(paise)} onPress={() => savePrice.run(paise)} />
         {chosen.some((d) => d.customPrice) ? <Button kind="secondary" title="Go back to the normal price" disabled={savePrice.busy} onPress={() => savePrice.run(null)} /> : null}
       </Sheet>
       <Sheet open={sheet === 'block'} title="Block rooms" onClose={() => setSheet(null)}>

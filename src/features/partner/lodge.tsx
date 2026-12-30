@@ -29,8 +29,9 @@ export const useRoomTypes = (id: number | undefined) => useQuery({ queryKey: ['r
 /** Owners can do everything. Reception staff see what the owner allowed. */
 export function useCan() {
   const { me } = useSession();
-  const owner = me?.kind === 'OWNER' || !!me?.owner;
-  return { owner, can: (permission: 'VIEW_BOOKINGS' | 'CHECK_IN' | 'WALK_IN' | 'MANAGE_CALENDAR') => owner || !!me?.permissions?.includes(permission) };
+  // Reception logins carry their owner's profile too, so only the kind of account tells the two apart.
+  const owner = me?.kind === 'OWNER';
+  return { owner, can: (permission: 'VIEW_BOOKINGS' | 'CHECK_IN' | 'WALK_IN' | 'MANAGE_CALENDAR') => owner || (me?.permissions?.includes(permission) ?? true) };
 }
 
 export function LodgeChips({ onDark }: { onDark?: boolean }) {

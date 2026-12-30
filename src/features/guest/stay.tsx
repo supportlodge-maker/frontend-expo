@@ -9,7 +9,9 @@ const Context = createContext<{ stay: Stay; change: (next: Partial<Stay>) => voi
 /** Dates and guests chosen once on Home and kept through search, lodge and checkout. */
 export function StayProvider({ children }: { children: ReactNode }) {
   const [stay, setStay] = useState<Stay>(() => ({ cityId: null, checkIn: today(), checkOut: addDays(today(), 1), rooms: 1, guests: 2 }));
-  const value = useMemo(() => ({ stay, change: (next: Partial<Stay>) => setStay((s) => ({ ...s, ...next })) }), [stay]);
+  // An app left open overnight must not keep asking for yesterday.
+  const day = today();
+  const value = useMemo(() => ({ stay: stay.checkIn >= day ? stay : { ...stay, checkIn: day, checkOut: stay.checkOut > day ? stay.checkOut : addDays(day, 1) }, change: (next: Partial<Stay>) => setStay((s) => ({ ...s, ...next })) }), [stay, day]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 export function useStay() {

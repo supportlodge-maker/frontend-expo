@@ -3,11 +3,11 @@ import { useState } from 'react';
 
 import type { Payout } from '@/api/types';
 import { addDays, dateTime, longDate, money, parseRupees, plural, today, weekday, words } from '@/core/format';
-import { useAction } from '@/core/hooks';
+import { useAction, usePaged } from '@/core/hooks';
 import { api } from '@/core/services';
 import { Guard } from '@/features/admin/access';
 import { DateField } from '@/ui/dates';
-import { Button, Card, Check, Chips, Col, Empty, Field, InfoRow, Kpi, Loaded, Notice, Page, Pill, Row, Sheet, T, TopBar } from '@/ui/kit';
+import { Button, Card, Check, Chips, Col, Empty, Field, InfoRow, Kpi, Loaded, Notice, Page, Pill, Row, Sheet, ShowMore, T, TopBar } from '@/ui/kit';
 import { color, space, type Tone } from '@/ui/theme';
 
 const TONE: Record<string, Tone> = { PAID: 'good', PROCESSED: 'good', CAPTURED: 'good', PENDING: 'warn', CREATED: 'neutral', AUTHORIZED: 'info', FAILED: 'bad' };
@@ -74,7 +74,7 @@ function Settlements() {
 
 function Refunds() {
   const [status, setStatus] = useState<string | null>(null);
-  const list = useQuery({ queryKey: ['refunds', status], queryFn: () => api.admin.refunds(status ?? undefined) });
+  const list = usePaged(['refunds', status], (page) => api.admin.refunds(status ?? undefined, page));
   const [open, setOpen] = useState(false);
   const [no, setNo] = useState('');
   const [amount, setAmount] = useState('');
@@ -92,6 +92,7 @@ function Refunds() {
       <Loaded query={list} empty={{ when: (p) => !p.items.length, icon: 'cash-refund', title: 'No refunds', text: 'Cancellations and manual refunds show here.' }}>
         {(p) => p.items.map((r) => <Card key={r.id} style={{ gap: 4 }}><Row><T v="strong" style={{ flex: 1 }}>{r.bookingNo}</T><T v="heading">{money(r.amountPaise)}</T></Row><T v="small" c={color.slate}>{r.reason}</T><Row><T v="small" c={color.slate} style={{ flex: 1 }}>{dateTime(r.createdAt)}</T><Pill tone={TONE[r.status] ?? 'neutral'} label={words(r.status)} /></Row></Card>)}
       </Loaded>
+      <ShowMore list={list} />
       <Sheet open={open} title="Refund a booking" onClose={() => setOpen(false)}>
         <Field label="Booking number" placeholder="KS2612180001" value={no} onChange={setNo} autoCapitalize="characters" />
         <Field label="Amount" prefix="₹" value={amount} onChange={setAmount} keyboardType="decimal-pad" />
@@ -106,13 +107,14 @@ function Refunds() {
 
 function Payments() {
   const [status, setStatus] = useState<string | null>(null);
-  const list = useQuery({ queryKey: ['payments', status], queryFn: () => api.admin.payments(status ?? undefined) });
+  const list = usePaged(['payments', status], (page) => api.admin.payments(status ?? undefined, page));
   return (
     <>
       <Chips options={[{ value: null, label: 'All' }, ...['CAPTURED', 'CREATED', 'FAILED'].map((s) => ({ value: s as string | null, label: words(s) }))]} value={status} onChange={setStatus} />
       <Loaded query={list} empty={{ when: (p) => !p.items.length, icon: 'credit-card-outline', title: 'No payments', text: 'Online payments show here.' }}>
         {(p) => p.items.map((x) => <Card key={x.id ?? x.paymentId} style={{ gap: 4 }}><Row><T v="strong" style={{ flex: 1 }}>{x.bookingNo ?? `Booking ${x.bookingId}`}</T><T v="heading">{money(x.amountPaise)}</T></Row><T v="small" c={color.slate}>{[words(x.method), x.gatewayOrderId].filter(Boolean).join(' · ')}</T><Row><T v="small" c={color.slate} style={{ flex: 1 }}>{dateTime(x.createdAt)}</T><Pill tone={TONE[x.status] ?? 'neutral'} label={words(x.status)} /></Row></Card>)}
       </Loaded>
+      <ShowMore list={list} />
     </>
   );
 }

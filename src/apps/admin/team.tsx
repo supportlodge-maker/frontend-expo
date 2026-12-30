@@ -12,6 +12,7 @@ import { useSession } from '@/core/session';
 import { ROLES } from '@/features/admin/access';
 import { Screen } from '@/features/admin/pieces';
 import { Button, Card, Check, Col, Field, Loaded, Notice, Pill, Row, Sheet, T } from '@/ui/kit';
+import { ConfirmSheet } from '@/ui/shared';
 import { color, space } from '@/ui/theme';
 
 function RolePicker({ value, onChange }: { value: string[]; onChange: (v: string[]) => void }) {
@@ -40,6 +41,8 @@ export default function Team() {
     inline: true, refresh: ['team'], onDone: (r) => { setSecret({ code: r.totpSecret, email: email.trim().toLowerCase() }); setCopied(false); setAdding(false); setName(''); setEmail(''); setPassword(''); setRoles([]); },
   });
   const save = useAction(() => api.admin.setRoles(editing?.id ?? 0, roles), { inline: true, refresh: ['team'], done: 'Roles saved. This person signs in again.', onDone: () => setEditing(null) });
+  const [gone, setGone] = useState<SubAdmin | null>(null);
+  const remove = useAction((a: SubAdmin) => api.admin.removeStaff(a.id), { inline: true, refresh: ['team'], done: 'Login switched off', onDone: () => setGone(null) });
   const problem = name.trim().length < 2 ? 'Enter the name' : !isEmail(email.trim()) ? 'Enter a valid email address' : password.length < 12 ? 'The password needs at least 12 characters' : !roles.length ? 'Choose at least one role' : null;
   return (
     <Screen title="Sub-admins" need={['STAFF_MANAGE']} onRefresh={list.refetch}>
@@ -48,7 +51,7 @@ export default function Team() {
         {(all) => all.map((a) => (
           <Card key={a.id} style={{ gap: space.s }}>
             <Row><Col grow><T v="strong">{a.name}{a.id === me?.id ? ' (you)' : ''}</T><T v="small" c={color.slate}>{a.email}</T></Col><Pill tone={a.role === 'ADMIN' ? 'info' : a.status === 'ACTIVE' ? 'good' : 'neutral'} label={a.role === 'ADMIN' ? 'Super admin' : words(a.status)} /></Row>
-            {a.role !== 'ADMIN' ? <><T v="small" c={color.slate}>Can use: {a.permissions.map((p) => words(p).replace(/ (manage|view)$/, '')).join(', ') || 'nothing yet'}</T><Button small kind="secondary" title="Change roles" onPress={() => { save.reset(); setRoles([]); setEditing(a); }} /></> : null}
+            {a.role !== 'ADMIN' ? <><T v="small" c={color.slate}>Can use: {a.permissions.map((p) => words(p).replace(/ (manage|view)$/, '')).join(', ') || 'nothing yet'}</T>{a.status === 'ACTIVE' ? <Row><Button grow small kind="secondary" title="Change roles" onPress={() => { save.reset(); setRoles(a.roles ?? []); setEditing(a); }} /><Button grow small kind="danger" title="Switch off" onPress={() => { remove.reset(); setGone(a); }} /></Row> : null}</> : null}
           </Card>
         ))}
       </Loaded>
@@ -66,6 +69,7 @@ export default function Team() {
         {save.error ? <Notice tone="bad">{save.error}</Notice> : null}
         <Button title="Save roles" busy={save.busy} disabled={!roles.length} onPress={() => save.run()} />
       </Sheet>
+      <ConfirmSheet open={!!gone} danger title={`Switch off ${gone?.name ?? ''}?`} text="They are signed out at once and cannot sign in again. The app has no button to switch the login on again." confirm="Switch off" busy={remove.busy} error={remove.error} onClose={() => setGone(null)} onConfirm={() => gone && remove.run(gone)} />
       <Sheet open={!!secret} title="Set up the sign-in code" onClose={() => setSecret(null)}>
         <T>Add this key for {secret?.email} in an authenticator app such as Google Authenticator. It gives the 6-digit code for every sign-in.</T>
         <View style={{ backgroundColor: color.indigoTint, borderRadius: 14, padding: space.l }}><T v="heading" center c={color.indigo} style={{ letterSpacing: 2 }}>{secret?.code.match(/.{1,4}/g)?.join(' ')}</T></View>

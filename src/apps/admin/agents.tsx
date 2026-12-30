@@ -1,13 +1,12 @@
-import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import type { AgentApplication } from '@/api/types';
 import { callPhone } from '@/core/device';
 import { dateTime } from '@/core/format';
-import { useAction } from '@/core/hooks';
+import { useAction, usePaged } from '@/core/hooks';
 import { api } from '@/core/services';
 import { Screen } from '@/features/admin/pieces';
-import { Button, Card, Chips, Loaded, Notice, Row, T } from '@/ui/kit';
+import { Button, Card, Chips, Loaded, Notice, Row, ShowMore, T } from '@/ui/kit';
 import { ConfirmSheet, ReasonSheet } from '@/ui/shared';
 import { color, space } from '@/ui/theme';
 
@@ -15,7 +14,7 @@ const STATES = [{ value: 'SUBMITTED', label: 'New' }, { value: 'APPROVED', label
 export default function Agents() {
   const [status, setStatus] = useState('SUBMITTED');
   const [ask, setAsk] = useState<{ a: AgentApplication; ok: boolean } | null>(null);
-  const list = useQuery({ queryKey: ['agents', status], queryFn: () => api.admin.agents(status) });
+  const list = usePaged(['agents', status], (page) => api.admin.agents(status, page));
   const decide = useAction((reason: string | undefined) => api.admin.decideAgent(ask?.a.id ?? 0, !!ask?.ok, reason), { inline: true, refresh: ['agents'], done: () => (ask?.ok ? 'Approved. Now add the login under Sub-admins.' : 'Application rejected'), onDone: () => setAsk(null) });
   const start = (a: AgentApplication, ok: boolean) => { decide.reset(); setAsk({ a, ok }); };
   return (
@@ -30,6 +29,7 @@ export default function Agents() {
           </Card>
         ))}
       </Loaded>
+      <ShowMore list={list} />
       <ConfirmSheet open={!!ask?.ok} title={`Approve ${ask?.a.name ?? ''}?`} text="Approving does not make a login. Add one under Sub-admins afterwards." confirm="Approve" busy={decide.busy} error={decide.error} onClose={() => setAsk(null)} onConfirm={() => decide.run(undefined)} />
       <ReasonSheet open={!!ask && !ask.ok} title={`Reject ${ask?.a.name ?? ''}?`} min={5} confirm="Reject" busy={decide.busy} error={decide.error} onClose={() => setAsk(null)} onConfirm={(r) => decide.run(r)} />
     </Screen>
