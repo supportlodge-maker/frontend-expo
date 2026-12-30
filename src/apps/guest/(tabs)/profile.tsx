@@ -51,6 +51,7 @@ export default function Profile() {
         <Section title="Your account">
           <Menu>
             <MenuRow icon="account-edit-outline" title="Edit profile" text="Name, gender and email" onPress={() => router.push('/edit-profile')} />
+            <MenuRow icon="cellphone" title={me.mobile ? 'Mobile number' : 'Add your mobile number'} text={me.mobile ? `+91 ${me.mobile}, used to sign in` : 'To sign in with a code as well as Google'} onPress={() => router.push('/add-mobile')} />
             <MenuRow icon="account-multiple-outline" title="Saved guests" text="Family and friends you book for" onPress={() => router.push('/saved-guests')} />
             <MenuRow icon="bell-outline" title="Notifications" badge={unread} onPress={() => router.push('/notifications')} />
             <MenuRow icon="shield-account-outline" title="Signed-in devices" text="See where your account is open" onPress={() => router.push('/devices')} />

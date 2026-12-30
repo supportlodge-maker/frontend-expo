@@ -24,6 +24,7 @@ export default function Layout() {
               <Stack.Screen name="support" />
               <Stack.Screen name="saved-guests" />
               <Stack.Screen name="edit-profile" />
+              <Stack.Screen name="add-mobile" />
               <Stack.Screen name="devices" />
             </Stack.Protected>
           </Stack>

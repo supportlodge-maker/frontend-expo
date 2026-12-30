@@ -1,0 +1,16 @@
+# Sends the JavaScript of this commit to the installed guest apps, without a new APK.
+# Runs only when someone starts it, never on a push.
+name: Publish the guest update
+
+on:
+  workflow_dispatch: {}
+
+jobs:
+  update:
+    name: Publish the over-the-air update
+    type: update
+    env:
+      APP_VARIANT: guest
+    params:
+      channel: guest
+      platform: android
