@@ -55,6 +55,22 @@ gradlew.bat assembleRelease
 A release that should replace the old Kotlin apps on phones must be signed with the same key as those apps.
 A local release build is signed with the debug key until you set your own in `android/app/build.gradle`.
 
+## Over-the-air updates
+
+Every build contains its app's own update address and channel (`guest`, `partner` or `admin`). An app looks for an update
+when it is opened, downloads it in the background and uses it from the next start.
+
+To send one, sign in with `npx eas-cli login` and run the script for each app that should get it:
+
+```
+npm run update:guest -- "What changed"
+npm run update:partner -- "What changed"
+npm run update:admin -- "What changed"
+```
+
+An update can change screens, texts and logic. A new permission, native package, Expo version, icon or app name needs a
+new APK, and a higher `version` in `app.config.ts`, because updates reach only builds with the same `version`.
+
 ## Where things are
 
 ```

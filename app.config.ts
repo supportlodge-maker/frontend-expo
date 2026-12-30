@@ -1,5 +1,12 @@
 import type { ConfigContext, ExpoConfig } from 'expo/config';
 
+// The Expo (EAS) project that serves each app's over-the-air updates. These ids are not secret.
+const EAS_PROJECTS = {
+  guest: 'f573201c-ce54-4d34-b13f-ca32fe444cf8',
+  partner: 'f104c98d-084a-49ca-979c-ead36a9cc138',
+  admin: '48ca5664-a8dc-46c1-a87f-133a8c3a796c',
+} as const;
+
 /**
  * One codebase, three apps. APP_VARIANT picks which one is started or built:
  * guest (Kailash Stays), partner (Kailash Partner) or admin (Kailash Admin).
@@ -22,9 +29,8 @@ export default (_: ConfigContext): ExpoConfig => {
   const variant = currentVariant();
   const app = VARIANTS[variant];
   const usesLocation = variant !== 'admin';
-  // Set by `eas init`. Without it, updates stay off and local builds run as before.
-  // One EAS project per app: EAS_PROJECT_ID_GUEST, EAS_PROJECT_ID_PARTNER, EAS_PROJECT_ID_ADMIN (EAS_PROJECT_ID as fallback).
-  const projectId = process.env[`EAS_PROJECT_ID_${variant.toUpperCase()}`] ?? process.env.EAS_PROJECT_ID;
+  // EAS_PROJECT_ID_GUEST, EAS_PROJECT_ID_PARTNER and EAS_PROJECT_ID_ADMIN replace the project of one app.
+  const projectId = process.env[`EAS_PROJECT_ID_${variant.toUpperCase()}`] || EAS_PROJECTS[variant];
 
   return {
     name: app.name,
@@ -115,18 +121,18 @@ export default (_: ConfigContext): ExpoConfig => {
     // Over-the-air updates. The runtime version is the app version: an update reaches only builds with the same
     // version, so bump `version` above whenever a native change (permission, native module, SDK) ships.
     runtimeVersion: { policy: 'appVersion' },
-    updates: projectId
-      ? {
-          url: `https://u.expo.dev/${projectId}`,
-          enabled: true,
-          checkAutomatically: 'ON_LOAD',
-          fallbackToCacheTimeout: 0,
-        }
-      : { enabled: false },
+    updates: {
+      url: `https://u.expo.dev/${projectId}`,
+      enabled: true,
+      checkAutomatically: 'ON_LOAD',
+      fallbackToCacheTimeout: 0,
+      // EAS Build adds the channel by itself. A build made with Gradle has none, and gets no updates, without this.
+      requestHeaders: { 'expo-channel-name': variant },
+    },
     extra: {
       variant,
       apiUrl: process.env.EXPO_PUBLIC_API_URL ?? 'https://kailash-backend-ivpi.onrender.com/api/v1/',
-      eas: projectId ? { projectId } : undefined,
+      eas: { projectId },
     },
   };
 };
