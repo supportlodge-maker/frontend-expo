@@ -9,9 +9,9 @@
     "admin": "cross-env APP_VARIANT=admin expo start --port 8083",
     "typecheck": "tsc --noEmit",
     "test": "node --test --import tsx \"tests/*.test.ts\"",
-    "update:guest": "cross-env APP_VARIANT=guest eas update --channel guest --platform android --message",
-    "update:partner": "cross-env APP_VARIANT=partner eas update --channel partner --platform android --message",
-    "update:admin": "cross-env APP_VARIANT=admin eas update --channel admin --platform android --message"
+    "update:guest": "cross-env APP_VARIANT=guest EAS_PROJECT_ID_GUEST=f573201c-ce54-4d34-b13f-ca32fe444cf8 eas update --channel guest --platform android --message",
+    "update:partner": "cross-env APP_VARIANT=partner EAS_PROJECT_ID_PARTNER=f104c98d-084a-49ca-979c-ead36a9cc138 eas update --channel partner --platform android --message",
+    "update:admin": "cross-env APP_VARIANT=admin EAS_PROJECT_ID_ADMIN=48ca5664-a8dc-46c1-a87f-133a8c3a796c eas update --channel admin --platform android --message"
   },
   "dependencies": {
     "@expo-google-fonts/poppins": "^0.4.1",
