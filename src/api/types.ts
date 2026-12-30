@@ -102,7 +102,8 @@ export interface CityDemand { cityId: number; cityName: string; bookings: number
 export interface AdminOwner { userId: number; businessName: string | null; kycStatus: string; bankVerified: boolean; status: string; bankMasked?: string | null; gstNo?: string | null }
 export interface AdminLodge extends LodgeDetail { status: string; locationStatus: string; ownerId: number; commissionPct: number; owner?: AdminOwner; ownerMobile?: string | null; submittedAt?: string | null; duplicateSuspect?: boolean; locationReports?: unknown[] }
 export interface OwnerRow { ownerId: number; businessName: string | null; status: string; kycStatus: string; kycRemarks: string | null; contactName: string | null; mobile: string | null; email: string | null }
-export interface KycDetail { owner: AdminOwner; documents: KycDoc[]; bank: { holderName: string | null; ifsc: string | null; accountLast4: string | null; upiId: string | null; verified: boolean } | null }
+export interface KycDetail { owner: AdminOwner; documents: KycDoc[]; bank: { holderName: string | null; ifsc: string | null; accountLast4: string | null; upiId: string | null; verified: boolean } | null; invite?: OwnerInvite | null }
+export interface OwnerInvite { status: 'SENT' | 'USED' | 'CANCELLED' | 'EXPIRED'; sentAt: string | null; expiresAt: string | null; cancelledAt: string | null }
 export interface AdminUser { id: number; name: string | null; mobile: string | null; email: string | null; role: string; status: string }
 export interface Refund { id: number; bookingId: number; bookingNo: string; amountPaise: number; reason: string; status: string; createdAt: string | null }
 export interface Payment { id?: number; paymentId?: number; bookingId: number; bookingNo?: string; amountPaise: number; status: string; method?: string | null; createdAt?: string | null; gatewayOrderId?: string | null }
